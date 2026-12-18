@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-gratitud-cfc2ec22-6540-40c3-aa06-4dc919469565</string>
+    <string name="recaptcha_site_key" translatable="false">6Ld9nkouAAAAALujt7EaXaw-oCDO4ElPmpGW6S3l</string>
+</resources>

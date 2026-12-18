@@ -1,0 +1,181 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.size() == 10 && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidEntry(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             isValidDateKey(data.dateKey) &&
+             data.mood in ['Radiant', 'Grateful', 'Calm', 'Hopeful', 'Reflective', 'Stressed'] &&
+             data.gratitudeOne is string && data.gratitudeOne.size() <= 300 &&
+             data.gratitudeTwo is string && data.gratitudeTwo.size() <= 300 &&
+             data.gratitudeThree is string && data.gratitudeThree.size() <= 300 &&
+             data.reflectionNote is string && data.reflectionNote.size() <= 1500 &&
+             data.promptUsed is string && data.promptUsed.size() <= 400 &&
+             data.energyScore is int && data.energyScore >= 1 && data.energyScore <= 5;
+    }
+
+    function isValidIntention(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             isValidDateKey(data.dateKey) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.timeSlot in ['Morning', 'Afternoon', 'Evening', 'Anytime'] &&
+             data.category in ['Self-Care', 'Mindfulness', 'Focus', 'Kindness'] &&
+             data.completed is bool;
+    }
+
+    function isPaidPlan(data) {
+      return data.planTier in ['PLUS_MONTHLY', 'PLUS_YEARLY'] &&
+             data.subscriptionStatus in ['TRIAL', 'ACTIVE', 'CANCELLED'];
+    }
+
+    function isValidPreferences(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.planTier in ['FREE', 'PLUS_MONTHLY', 'PLUS_YEARLY'] &&
+             data.subscriptionStatus in ['FREE', 'TRIAL', 'ACTIVE', 'CANCELLED'] &&
+             data.selectedThemeId in ['morning_linen', 'golden_hour', 'botanical_dusk', 'midnight_indigo'] &&
+             (isPaidPlan(data) || data.selectedThemeId == 'morning_linen') &&
+             data.autoRenew is bool &&
+             data.billingCycleNote is string && data.billingCycleNote.size() <= 160 &&
+             data.dailyReminderLabel is string && data.dailyReminderLabel.size() >= 1 && data.dailyReminderLabel.size() <= 30;
+    }
+
+    match /users/{userId}/entries/{entryId} {
+      allow get: if isOwner(userId) && isValidId(entryId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'dateKey', 'mood', 'gratitudeOne', 'gratitudeTwo',
+                         'gratitudeThree', 'reflectionNote', 'promptUsed', 'energyScore',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'dateKey', 'mood', 'gratitudeOne', 'gratitudeTwo',
+                         'gratitudeThree', 'reflectionNote', 'promptUsed', 'energyScore',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidEntry(incoming()) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       isValidEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().dateKey == existing().dateKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'mood', 'gratitudeOne', 'gratitudeTwo', 'gratitudeThree',
+                         'reflectionNote', 'promptUsed', 'energyScore', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(entryId);
+    }
+
+    match /users/{userId}/intentions/{intentionId} {
+      allow get: if isOwner(userId) && isValidId(intentionId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(intentionId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'dateKey', 'title', 'timeSlot', 'category',
+                         'completed', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'dateKey', 'title', 'timeSlot', 'category',
+                         'completed', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidIntention(incoming()) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isOwner(userId) &&
+                       isValidId(intentionId) &&
+                       isValidIntention(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().dateKey == existing().dateKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'timeSlot', 'category', 'completed', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(intentionId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && settingId == 'preferences';
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       settingId == 'preferences' &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'planTier', 'subscriptionStatus', 'selectedThemeId',
+                         'autoRenew', 'billingCycleNote', 'dailyReminderLabel',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'planTier', 'subscriptionStatus', 'selectedThemeId',
+                         'autoRenew', 'billingCycleNote', 'dailyReminderLabel',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPreferences(incoming()) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isOwner(userId) &&
+                       settingId == 'preferences' &&
+                       isValidPreferences(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'planTier', 'subscriptionStatus', 'selectedThemeId',
+                         'autoRenew', 'billingCycleNote', 'dailyReminderLabel', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && settingId == 'preferences';
+    }
+  }
+}

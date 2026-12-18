@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "GratitudeEntry": {
+      "title": "GratitudeEntry",
+      "description": "A user's daily self-gratitude reflection and mood check-in.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Calendar date key in YYYY-MM-DD format."
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["Radiant", "Grateful", "Calm", "Hopeful", "Reflective", "Stressed"],
+          "description": "Selected daily mood label."
+        },
+        "gratitudeOne": {
+          "type": "string",
+          "description": "First gratitude highlight."
+        },
+        "gratitudeTwo": {
+          "type": "string",
+          "description": "Second gratitude highlight."
+        },
+        "gratitudeThree": {
+          "type": "string",
+          "description": "Third gratitude highlight."
+        },
+        "reflectionNote": {
+          "type": "string",
+          "description": "Open-ended self-gratitude reflection text."
+        },
+        "promptUsed": {
+          "type": "string",
+          "description": "Personalized writing cue used for this reflection, if any."
+        },
+        "energyScore": {
+          "type": "integer",
+          "description": "Self-rated daily energy from 1 to 5."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "mood",
+        "gratitudeOne",
+        "gratitudeTwo",
+        "gratitudeThree",
+        "reflectionNote",
+        "promptUsed",
+        "energyScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyIntention": {
+      "title": "DailyIntention",
+      "description": "A mindful daily planner task or intention scheduled for a time slot.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Calendar date key in YYYY-MM-DD format."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short actionable daily intention."
+        },
+        "timeSlot": {
+          "type": "string",
+          "enum": ["Morning", "Afternoon", "Evening", "Anytime"],
+          "description": "Planned time of day."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Self-Care", "Mindfulness", "Focus", "Kindness"],
+          "description": "Intention category."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the intention has been completed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "title",
+        "timeSlot",
+        "category",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "User subscription plan state and selected visual theme.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "planTier": {
+          "type": "string",
+          "enum": ["FREE", "PLUS_MONTHLY", "PLUS_YEARLY"],
+          "description": "Active subscription tier."
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["FREE", "TRIAL", "ACTIVE", "CANCELLED"],
+          "description": "Current subscription lifecycle status."
+        },
+        "selectedThemeId": {
+          "type": "string",
+          "enum": ["morning_linen", "golden_hour", "botanical_dusk", "midnight_indigo"],
+          "description": "Selected visual theme identifier (Plus required for non-default themes)."
+        },
+        "autoRenew": {
+          "type": "boolean",
+          "description": "Whether paid subscription auto-renews."
+        },
+        "billingCycleNote": {
+          "type": "string",
+          "description": "Human-readable billing cycle or trial note."
+        },
+        "dailyReminderLabel": {
+          "type": "string",
+          "description": "Preferred daily check-in time label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "planTier",
+        "subscriptionStatus",
+        "selectedThemeId",
+        "autoRenew",
+        "billingCycleNote",
+        "dailyReminderLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/entries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/GratitudeEntry"
+      },
+      "description": "Daily gratitude reflections owned by the user."
+    },
+    "/users/{userId}/intentions/{intentionId}": {
+      "schema": {
+        "$ref": "#/entities/DailyIntention"
+      },
+      "description": "Daily mindful planner intentions owned by the user."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/UserPreferences"
+      },
+      "description": "User subscription status and theme preferences."
+    }
+  }
+}

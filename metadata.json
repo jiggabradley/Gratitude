@@ -1,0 +1,6 @@
+{
+  "name": "Gratitude",
+  "description": "A mindful self-gratitude daily planner with daily reflections, intention scheduling, and Free and Plus subscription plans.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
